@@ -2,8 +2,10 @@
 // Selected projects, after PDA's featured projects. A full-bleed photo opens the
 // section with a centred title; on desktop it pins, then shrinks into the first
 // project's card as you scroll (scripts/scroll.ts). Below that, each row sets its
-// text and image side by side with their tops on one line; images alternate sides
-// and sizes, and each row ends on the headline result.
+// text and image side by side; images alternate sides and sizes, and each row ends
+// on the headline result. From lg the two share their top and bottom lines: the row
+// is as tall as the whole image or the text, whichever is taller, so the image is
+// only trimmed at the sides when the text is the taller one.
 import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
 import { boldFigures } from "@/lib/figures";
@@ -12,13 +14,24 @@ import { photos } from "@/data/photos";
 const work = (await getCollection("work")).sort((a, b) => a.data.order - b.data.order);
 const band = photos.cafeReading;
 const firstCover = work[0]?.data.cover;
+// The first cover (a landing page) has its logo near the left edge. From 1440px the
+// side trim is small enough to take mostly from the right and keep logo and headline;
+// below that it stays centred so the headline is whole. The full-screen cover that
+// shrinks into the card must be trimmed the same way.
+const firstPosition = "min-[1440px]:object-[28%_50%]";
 
-// [image columns, meta columns] for desktop, cycling. Text and image share a top line.
+// [image columns, meta columns] for desktop, cycling.
 const layouts = [
   { img: "md:col-start-7 md:col-span-6", meta: "md:col-start-1 md:col-span-6 md:row-start-1 pair-end", sizes: "50vw" },
   { img: "md:col-start-1 md:col-span-5", meta: "md:col-start-7 md:col-span-6", sizes: "42vw" },
-  { img: "md:col-start-9 md:col-span-4", meta: "md:col-start-1 md:col-span-7 md:row-start-1", sizes: "34vw" },
+  { img: "md:col-start-9 md:col-span-4 lg:col-start-7 lg:col-span-6 xl:col-start-8 xl:col-span-5", meta: "md:col-start-1 md:col-span-7 md:row-start-1 lg:col-span-6 lg:pr-[var(--pair-pad)] xl:col-span-7", sizes: "(min-width: 1280px) 42vw, (min-width: 1024px) 50vw, 34vw" },
 ];
+
+// Written out in full so Tailwind can see the class names.
+const levels = {
+  lg: { card: "lg:self-stretch", img: "lg:h-full lg:object-cover", meta: "lg:flex lg:flex-col lg:self-stretch", result: "lg:mt-auto" },
+  xl: { card: "xl:self-stretch", img: "xl:h-full xl:object-cover", meta: "xl:flex xl:flex-col xl:self-stretch", result: "xl:mt-auto" },
+};
 ---
 
 <section aria-labelledby="work-title" data-tone="light" class="relative z-10 bg-bg" data-feature>
@@ -38,7 +51,7 @@ const layouts = [
                     aria-hidden="true"
                     widths={[1280, 1920, 2400]}
                     sizes="100vw"
-                    class="feature-swap absolute left-0 top-0 hidden max-w-none"
+                    class:list={["feature-swap absolute left-0 top-0 hidden max-w-none object-cover", firstPosition]}
                     data-feature-swap
                   />
                 )
@@ -78,11 +91,13 @@ const layouts = [
         work.map((entry, i) => {
           const d = entry.data;
           const l = layouts[i % layouts.length];
+          // The first row's long title would cost a third of its screenshot below xl.
+          const level = levels[i === 0 ? "xl" : "lg"];
           return (
             <article class="group grid-12 reveal items-start gap-y-4" data-feature-row>
               <a
                 href={`/work/${entry.id}`}
-                class:list={["col-span-4 block self-start overflow-hidden bg-surface", l.img]}
+                class:list={["col-span-4 block self-start overflow-hidden bg-surface", level.card, l.img]}
                 tabindex="-1"
                 aria-hidden="true"
                 data-feature-card={i === 0 ? "" : undefined}
@@ -93,11 +108,11 @@ const layouts = [
                     alt=""
                     widths={[480, 800, 1200]}
                     sizes={`(min-width: 768px) ${l.sizes}, 100vw`}
-                    class="w-full transition-transform duration-[1s] ease-[var(--ease-out)] group-hover:scale-[1.03]"
+                    class:list={["w-full transition-transform duration-[1s] ease-[var(--ease-out)] group-hover:scale-[1.03]", level.img, i === 0 && firstPosition]}
                   />
                 )}
               </a>
-              <div class:list={["col-span-4", l.meta]}>
+              <div class:list={["col-span-4", level.meta, l.meta]}>
                 <p class="flex flex-wrap items-center gap-3">
                   {d.tag && <span class="tag">{d.tag}</span>}
                   <span class="meta text-muted">{d.context}</span>
@@ -107,9 +122,11 @@ const layouts = [
                 </h3>
                 <p class="mt-4 max-w-[46ch] text-[19px] leading-[1.5] text-muted">{d.summary}</p>
                 {d.metric && (
-                  <div class="rule mt-8 flex flex-wrap items-end gap-x-6 gap-y-2 pt-5">
-                    <p class="font-display text-[clamp(3rem,6vw,5.5rem)] font-bold leading-[0.88] tracking-[-0.045em] text-accent">{d.metric.value}</p>
-                    <p class="max-w-[30ch] pb-1 text-[18px] leading-[1.35]" set:html={boldFigures(d.metric.label)} />
+                  <div class:list={["pt-8", level.result]}>
+                    <div class="rule flex flex-wrap items-end gap-x-6 gap-y-2 pt-5">
+                      <p class="font-display text-[clamp(3rem,6vw,5.5rem)] font-bold leading-[0.88] tracking-[-0.045em] text-accent">{d.metric.value}</p>
+                      <p class="max-w-[30ch] pb-1 text-[18px] leading-[1.35]" set:html={boldFigures(d.metric.label)} />
+                    </div>
                   </div>
                 )}
               </div>

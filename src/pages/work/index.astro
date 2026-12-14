@@ -27,7 +27,7 @@ const work = (await getCollection("work")).sort((a, b) => a.data.order - b.data.
       </p>
     </div>
 
-    <ul class="work-grid mt-10 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-4">
+    <ul class="work-grid mt-10 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-4 md:gap-x-5">
       {work.map((entry, i) => <li class:list={["reveal", i === 0 && "col-span-2"]}><WorkCard entry={entry} /></li>)}
     </ul>
   </section>
