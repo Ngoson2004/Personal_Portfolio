@@ -86,6 +86,8 @@ function feature() {
   };
   measure();
   ScrollTrigger.addEventListener("refreshInit", measure);
+  // The card is as tall as its text, so measure again once the web fonts are in.
+  document.fonts.ready.then(() => ScrollTrigger.refresh());
 
   const split = SplitText.create(title, { type: "lines,words", mask: "lines", linesClass: "line" });
 
